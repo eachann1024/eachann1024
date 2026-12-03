@@ -164,14 +164,14 @@ def block(P: dict, tag: str) -> str:
     <text class="serif" x="778" y="88" font-size="44" font-weight="700" letter-spacing="-0.8" fill="{P['ink']}">Block</text>
     {arrow_ne(1148, 72, P['muted'], 1.15)}
 
-    <text class="sans" x="708" y="148" font-size="22" font-weight="600" fill="{P['ink']}">落笔成块，快若无物</text>
-    <text class="sans" x="708" y="186" font-size="18" fill="{P['body']}">免登录，直读本地 .md，十万字长文秒开。</text>
-    <text class="sans" x="708" y="218" font-size="18" fill="{P['body']}">块拖拽、速记找回、AI 对比改稿与纸面出图。</text>
+    <text class="sans" x="708" y="148" font-size="22" font-weight="600" fill="{P['ink']}">本地 Markdown 块笔记，打开文件夹就能写</text>
+    <text class="sans" x="708" y="186" font-size="18" fill="{P['body']}">免登录直读本地 .md，支持十万字长文与思维导图。</text>
+    <text class="sans" x="708" y="218" font-size="18" fill="{P['body']}">自带插件商店与 AI 对比改稿，支持全局速记和出图。</text>
 
     <line x1="708" y1="252" x2="1156" y2="252" stroke="{P['border']}" stroke-width="1.2"/>
     <text class="mono" x="708" y="286" font-size="16" font-weight="500" fill="{P['irisInk']}">block.cooool.top</text>
     <text class="mono" x="1156" y="286" text-anchor="end" font-size="15.5" fill="{P['muted']}">macOS · Windows · Linux</text>"""
-    return frame(1200, 340, f"B{tag}", "Block — 落笔成块，快若无物", P, css, body)
+    return frame(1200, 340, f"B{tag}", "Block，本地 Markdown 块笔记", P, css, body)
 
 
 # ------------------------------------------------------------------ #3a pi-mini-mode
@@ -190,7 +190,7 @@ def pi_mini_mode(P: dict, tag: str) -> str:
     <rect x="516" y="31" width="166" height="30" rx="15" fill="{P['irisSoft']}"/>
     <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P['irisInk']}">{stat}</text>
 
-    <text class="sans" x="46" y="96" font-size="18" fill="{P['body']}">思考与工具调用折叠为过程树，紧凑单行页脚与图片预览。</text>
+    <text class="sans" x="46" y="96" font-size="18" fill="{P['body']}">把思考和工具调用折成过程树，支持看子代理、预览图片与换主题。</text>
 
     <rect x="46" y="116" width="366" height="34" rx="8" fill="{P['stone']}"/>
     <text class="mono" x="62" y="138" font-size="14.5" fill="{P['ink']}">pi install npm:@each1024/pi-mini-mode</text>
@@ -208,7 +208,7 @@ def pi_mini_mode(P: dict, tag: str) -> str:
       <rect x="792" y="117" width="114" height="6" rx="3" fill="{P['slabText']}" opacity=".92"/>
       <rect x="1044" y="117" width="62" height="6" rx="3" fill="{P['irisBright']}"/>
     </g>"""
-    return frame(1200, 176, f"PM{tag}", "pi-mini-mode — Pi 紧凑模式扩展", P, css, body)
+    return frame(1200, 176, f"PM{tag}", "pi-mini-mode，Pi 紧凑模式扩展", P, css, body)
 
 
 # ------------------------------------------------------------------ #3b pi-final-model
@@ -225,7 +225,7 @@ def pi_final_model(P: dict, tag: str) -> str:
     <rect x="516" y="31" width="166" height="30" rx="15" fill="{P['irisSoft']}"/>
     <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P['irisInk']}">{stat}</text>
 
-    <text class="sans" x="46" y="96" font-size="18" fill="{P['body']}">工作模型跑完工具调用，由指定总结模型提炼最终答复。</text>
+    <text class="sans" x="46" y="96" font-size="18" fill="{P['body']}">工作模型跑完工具后，交给你指定的模型写出最终答复。</text>
 
     <rect x="46" y="116" width="382" height="34" rx="8" fill="{P['stone']}"/>
     <text class="mono" x="62" y="138" font-size="14.5" fill="{P['ink']}">pi install npm:@each1024/pi-final-model</text>
@@ -242,7 +242,7 @@ def pi_final_model(P: dict, tag: str) -> str:
     <rect x="1012" y="76" width="102" height="40" rx="7" fill="{P['slab']}"{ss}/>
     <text class="mono" x="1063" y="101" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P['slabText']}">FINAL</text>
     <path class="pf-spark" d="M1138 88.6l2.4 5 5 2.4-5 2.4-2.4 5-2.4-5-5-2.4 5-2.4Z" fill="{P['iris']}"/>"""
-    return frame(1200, 176, f"PF{tag}", "pi-final-model — Pi 最终模型提炼扩展", P, css, body)
+    return frame(1200, 176, f"PF{tag}", "pi-final-model，Pi 双模型总结扩展", P, css, body)
 
 
 # ------------------------------------------------------------------ #4 goose rows
@@ -258,7 +258,7 @@ def goose_row(uid: str, icon: str, name: str, desc: str, stat: str, delay: float
     <text class="mono" x="1102" y="59" text-anchor="end" font-size="15.5" fill="{P['muted']}">{stat}</text>
     <circle class="gs-dot" cx="1126" cy="53" r="3.8" fill="{P['iris']}"/>
     {arrow_ne(1156, 53, P['muted'], 0.95)}"""
-    return frame(1200, 106, f"{uid}{tag}", f"{name} — {desc}", P, css, body)
+    return frame(1200, 106, f"{uid}{tag}", f"{name}，{desc}", P, css, body)
 
 
 def build_targets(P: dict, tag: str) -> dict:
@@ -268,22 +268,22 @@ def build_targets(P: dict, tag: str) -> dict:
         "pi-final-model": lambda: pi_final_model(P, tag),
         "goose-2fa": lambda: goose_row(
             "G1", "goose-2fa", "goose-2fa",
-            "本地 TOTP / HOTP 验证器，回车直贴，MCP 永不返回密钥。",
+            "本地 TOTP 验证码，按回车直接粘贴，MCP 绝不返回密钥。",
             STATS["goose-2fa"], 0.0, P, tag,
         ),
         "goose-notes-utools": lambda: goose_row(
             "G2", "goose-notes-utools", "goose-notes-utools",
-            "挂起本地 Markdown 文件夹的 uTools 块笔记与独立速记小窗。",
+            "uTools 块笔记，直读本地 .md 目录并支持独立速记小窗。",
             STATS["goose-notes-utools"], 2.0, P, tag,
         ),
         "goose-mark": lambda: goose_row(
             "G3", "goose-mark", "goose-mark",
-            "粘贴网址自动 AI 归组，支持拼音检索与 Ctrl+数字秒开。",
+            "粘贴网址由 AI 归组，支持模板书签直搜与快捷键打开。",
             STATS["goose-mark"], 4.0, P, tag,
         ),
         "goose-monitor": lambda: goose_row(
             "G4", "goose-monitor", "goose-monitor",
-            "归并 Helper 与端口占用，搜到回车整组退出且防 PID 复用。",
+            "归并子进程与端口占用，按回车整组退出，同时防 PID 复用。",
             STATS["goose-monitor"], 6.0, P, tag,
         ),
     }
