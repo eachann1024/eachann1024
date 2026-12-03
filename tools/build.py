@@ -62,18 +62,18 @@ THEMES = {
 }
 
 STATS = {
-    "pi-mini-mode": "7.7K+ downloads",
-    "pi-final-model": "1.1K+ downloads",
-    "goose-2fa": "190 users",
-    "goose-notes-utools": "3.9K+ users",
-    "goose-mark": "1.6K+ users",
-    "goose-monitor": "1.6K+ users",
+    "pi-mini-mode": "9.7K+ downloads",
+    "pi-final-model": "1.8K+ downloads",
+    "goose-2fa": "200+ users",
+    "goose-notes-utools": "4K+ users",
+    "goose-mark": "1.7K+ users",
+    "goose-monitor": "1.9K+ users",
 }
 
 FONTS = """
   .serif{font-family:"Iowan Old Style","Palatino Linotype",Georgia,"Songti SC","STSong","Noto Serif SC",serif}
-  .sans{font-family:"PingFang SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Microsoft YaHei",sans-serif}
-  .mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .sans{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","JetBrains Mono",sans-serif}
+  .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
 """
 
 
@@ -126,43 +126,6 @@ def slab_stroke_attr(P: dict) -> str:
     return "" if P["slabStroke"] == "none" else f' stroke="{P["slabStroke"]}" stroke-width="1.2"'
 
 
-# ------------------------------------------------------------------ hero
-def hero(P: dict, tag: str) -> str:
-    css = """
-  .ma-slab{animation:ma-slab 10s cubic-bezier(.37,0,.63,1) infinite}
-  .ma-veil{animation:ma-veil 10s cubic-bezier(.37,0,.63,1) infinite}
-  .ma-iris{transform-origin:968px 220px;animation:ma-iris 10s cubic-bezier(.37,0,.63,1) infinite}
-  .ma-horizon{transform-origin:536px 268px;animation:ma-horizon 10s cubic-bezier(.37,0,.63,1) infinite}
-  @keyframes ma-slab{0%,100%{transform:translate(0,0)}50%{transform:translate(-18px,-8px)}}
-  @keyframes ma-veil{0%,100%{transform:translate(0,0)}50%{transform:translate(14px,10px)}}
-  @keyframes ma-iris{0%,100%{transform:scale(1) translate(0,0);opacity:.92}50%{transform:scale(1.12) translate(-8px,-6px);opacity:1}}
-  @keyframes ma-horizon{0%,100%{transform:scaleX(.8);opacity:.78}50%{transform:scaleX(1);opacity:1}}
-"""
-    ss = slab_stroke_attr(P)
-    body = f"""    <line class="ma-horizon" x1="536" y1="268" x2="1126" y2="268" stroke="{P['rule']}" stroke-width="1.5"/>
-
-    <g class="ma-slab">
-      <rect x="742" y="106" width="176" height="198" rx="4" fill="{P['slab']}"{ss}/>
-      <rect x="770" y="142" width="76" height="6" rx="3" fill="{P['slabText']}" opacity=".88"/>
-      <rect x="770" y="162" width="114" height="5" rx="2.5" fill="{P['slabMid']}"/>
-      <rect x="770" y="178" width="90" height="5" rx="2.5" fill="{P['slabSoft']}"/>
-    </g>
-
-    <g class="ma-veil">
-      <rect x="878" y="76" width="178" height="150" rx="4" fill="{P['paper']}" fill-opacity=".93" stroke="{P['veilStroke']}" stroke-width="1.5"/>
-      <line x1="904" y1="120" x2="1026" y2="120" stroke="{P['lineMid']}" stroke-width="1.5"/>
-      <line x1="904" y1="142" x2="996" y2="142" stroke="{P['lineSoft']}" stroke-width="1.5"/>
-      <line x1="904" y1="164" x2="1012" y2="164" stroke="{P['lineSoft']}" stroke-width="1.5"/>
-    </g>
-
-    <circle class="ma-iris" cx="968" cy="220" r="24" fill="{P['iris']}"/>
-    <rect x="714" y="320" width="236" height="5" rx="2.5" fill="{P['bronze']}"/>
-
-    <text class="serif" x="68" y="298" font-size="94" font-weight="700" letter-spacing="-2" fill="{P['ink']}">Eachann</text>
-    <text class="sans" x="72" y="346" font-size="22" font-weight="500" letter-spacing="1.2" fill="{P['muted']}">安静、本地、顺手。</text>"""
-    return frame(1200, 440, f"H{tag}", "Eachann — 安静、本地、顺手。", P, css, body)
-
-
 # ------------------------------------------------------------------ #1 block
 def block(P: dict, tag: str) -> str:
     css = """
@@ -209,46 +172,6 @@ def block(P: dict, tag: str) -> str:
     <text class="mono" x="708" y="286" font-size="16" font-weight="500" fill="{P['irisInk']}">block.cooool.top</text>
     <text class="mono" x="1156" y="286" text-anchor="end" font-size="15.5" fill="{P['muted']}">macOS · Windows · Linux</text>"""
     return frame(1200, 340, f"B{tag}", "Block — 落笔成块，快若无物", P, css, body)
-
-
-# ------------------------------------------------------------------ #2 thinkly
-def thinkly(P: dict, tag: str) -> str:
-    css = """
-  .tk-sheet{animation:tk-sheet 7s cubic-bezier(.22,1,.36,1) infinite}
-  .tk-l1{transform-origin:810px 104px;animation:tk-l1 7s cubic-bezier(.22,1,.36,1) infinite}
-  .tk-l2{transform-origin:810px 124px;animation:tk-l2 7s cubic-bezier(.22,1,.36,1) infinite}
-  .tk-dot{transform-origin:1066px 76px;animation:tk-dot 7s ease-in-out infinite}
-  @keyframes tk-sheet{0%,18%,100%{transform:translateY(0)}46%,74%{transform:translateY(-12px)}}
-  @keyframes tk-l1{0%,14%{transform:scaleX(.52)}42%,82%{transform:scaleX(1)}95%,100%{transform:scaleX(.52)}}
-  @keyframes tk-l2{0%,24%{transform:scaleX(.36)}54%,82%{transform:scaleX(1)}95%,100%{transform:scaleX(.36)}}
-  @keyframes tk-dot{0%,100%{transform:scale(.85);opacity:.65}50%{transform:scale(1.16);opacity:1}}
-"""
-    body = f"""    {embedded_icon("thinkly", 48, 40, 46, 11, f"Thk{tag}", P['border'])}
-    <text class="serif" x="110" y="77" font-size="40" font-weight="700" letter-spacing="-0.6" fill="{P['ink']}">Thinkly</text>
-
-    <text class="sans" x="48" y="130" font-size="20" font-weight="600" fill="{P['ink']}">本地 Markdown 桌面笔记，随手速记，向过去提问</text>
-    <text class="sans" x="48" y="166" font-size="18" fill="{P['body']}">Alt+N 置顶速记进本地目录，Ctrl+Alt+K 溯源问答。</text>
-
-    <line x1="48" y1="196" x2="624" y2="196" stroke="{P['border']}" stroke-width="1.2"/>
-    <text class="mono" x="48" y="228" font-size="15.5" font-weight="500" fill="{P['irisInk']}">eachann1024/thinkly</text>
-    <text class="mono" x="624" y="228" text-anchor="end" font-size="15" fill="{P['muted']}">Electron · React · BlockNote</text>
-
-    <line x1="664" y1="36" x2="664" y2="232" stroke="{P['border']}" stroke-width="1.2"/>
-    {arrow_ne(1148, 46, P['muted'], 1.1)}
-
-    <line x1="726" y1="214" x2="1116" y2="214" stroke="{P['rule']}" stroke-width="1.5"/>
-    <rect x="748" y="88" width="326" height="126" rx="6" fill="{P['stone']}"/>
-
-    <g class="tk-sheet">
-      <rect x="774" y="50" width="326" height="140" rx="8" fill="{P['paper']}" stroke="{P['veilStroke']}" stroke-width="1.5"/>
-      <rect x="810" y="72" width="76" height="9" rx="2.5" fill="{P['ink']}"/>
-      <circle class="tk-dot" cx="1066" cy="76" r="7.5" fill="{P['iris']}"/>
-      <rect class="tk-l1" x="810" y="102" width="224" height="6.5" rx="3.2" fill="{P['lineStrong']}"/>
-      <rect class="tk-l2" x="810" y="122" width="172" height="6.5" rx="3.2" fill="{P['lineMid']}"/>
-      <rect x="810" y="150" width="64" height="20" rx="10" fill="{P['irisSoft']}"/>
-      <text class="mono" x="842" y="164" text-anchor="middle" font-size="10.5" font-weight="500" fill="{P['irisInk']}">Alt+N</text>
-    </g>"""
-    return frame(1200, 268, f"T{tag}", "Thinkly — 本地 Markdown 桌面笔记，随手速记，向过去提问", P, css, body)
 
 
 # ------------------------------------------------------------------ #3a pi-mini-mode
@@ -340,9 +263,7 @@ def goose_row(uid: str, icon: str, name: str, desc: str, stat: str, delay: float
 
 def build_targets(P: dict, tag: str) -> dict:
     return {
-        "hero": lambda: hero(P, tag),
         "block": lambda: block(P, tag),
-        "thinkly": lambda: thinkly(P, tag),
         "pi-mini-mode": lambda: pi_mini_mode(P, tag),
         "pi-final-model": lambda: pi_final_model(P, tag),
         "goose-2fa": lambda: goose_row(

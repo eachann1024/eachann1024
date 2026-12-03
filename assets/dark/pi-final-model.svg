@@ -5,8 +5,8 @@
   <style>
 
   .serif{font-family:"Iowan Old Style","Palatino Linotype",Georgia,"Songti SC","STSong","Noto Serif SC",serif}
-  .sans{font-family:"PingFang SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Microsoft YaHei",sans-serif}
-  .mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .sans{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","JetBrains Mono",sans-serif}
+  .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
 
   .pf-glide{animation:pf-glide 7.5s cubic-bezier(.22,1,.36,1) infinite}
   .pf-spark{transform-origin:1138px 96px;animation:pf-spark 7.5s cubic-bezier(.22,1,.36,1) infinite}
@@ -19,7 +19,7 @@
     <rect width="1200" height="176" fill="#141820"/>
     <text class="serif" x="46" y="56" font-size="31" font-weight="700" letter-spacing="-0.4" fill="#eeece6">pi-final-model</text>
     <rect x="516" y="31" width="166" height="30" rx="15" fill="#1b2944"/>
-    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="#8db4f8">1.1K+ downloads</text>
+    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="#8db4f8">1.8K+ downloads</text>
 
     <text class="sans" x="46" y="96" font-size="18" fill="#b7b4ac">工作模型跑完工具调用，由指定总结模型提炼最终答复。</text>
 

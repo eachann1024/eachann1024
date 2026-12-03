@@ -1,8 +1,4 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/hero.svg"><source media="(prefers-color-scheme: light)" srcset="assets/light/hero.svg"><img alt="Eachann" src="assets/light/hero.svg"></picture>
-
 <a href="https://github.com/eachann1024/block"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/block.svg"><source media="(prefers-color-scheme: light)" srcset="assets/light/block.svg"><img alt="Block" src="assets/light/block.svg"></picture></a>
-
-<a href="https://github.com/eachann1024/thinkly"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/thinkly.svg"><source media="(prefers-color-scheme: light)" srcset="assets/light/thinkly.svg"><img alt="Thinkly" src="assets/light/thinkly.svg"></picture></a>
 
 <a href="https://github.com/eachann1024/pi-mini-mode"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/pi-mini-mode.svg"><source media="(prefers-color-scheme: light)" srcset="assets/light/pi-mini-mode.svg"><img alt="pi-mini-mode" src="assets/light/pi-mini-mode.svg"></picture></a>
 <a href="https://github.com/eachann1024/pi-final-model"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/pi-final-model.svg"><source media="(prefers-color-scheme: light)" srcset="assets/light/pi-final-model.svg"><img alt="pi-final-model" src="assets/light/pi-final-model.svg"></picture></a>

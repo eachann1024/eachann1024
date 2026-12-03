@@ -5,8 +5,8 @@
   <style>
 
   .serif{font-family:"Iowan Old Style","Palatino Linotype",Georgia,"Songti SC","STSong","Noto Serif SC",serif}
-  .sans{font-family:"PingFang SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Microsoft YaHei",sans-serif}
-  .mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .sans{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","JetBrains Mono",sans-serif}
+  .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
 
   .pm-n1{animation:pm-fold 7.5s cubic-bezier(.22,1,.36,1) infinite}
   .pm-n2{animation:pm-fold 7.5s cubic-bezier(.22,1,.36,1) .14s infinite}
@@ -21,7 +21,7 @@
     <rect width="1200" height="176" fill="#f3f1eb"/>
     <text class="serif" x="46" y="56" font-size="31" font-weight="700" letter-spacing="-0.4" fill="#191b20">pi-mini-mode</text>
     <rect x="516" y="31" width="166" height="30" rx="15" fill="#e3eaf8"/>
-    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="#244899">7.7K+ downloads</text>
+    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="#244899">9.7K+ downloads</text>
 
     <text class="sans" x="46" y="96" font-size="18" fill="#4a463f">思考与工具调用折叠为过程树，紧凑单行页脚与图片预览。</text>
 

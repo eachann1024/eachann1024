@@ -5,8 +5,8 @@
   <style>
 
   .serif{font-family:"Iowan Old Style","Palatino Linotype",Georgia,"Songti SC","STSong","Noto Serif SC",serif}
-  .sans{font-family:"PingFang SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Microsoft YaHei",sans-serif}
-  .mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .sans{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","JetBrains Mono",sans-serif}
+  .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
 
   .gs-dot{transform-origin:1126px 53px;animation:gs-dot 8s ease-in-out 4.0s infinite}
   @keyframes gs-dot{0%,100%{opacity:.28;transform:scale(.85)}20%,35%{opacity:1;transform:scale(1.18)}55%{opacity:.28;transform:scale(.85)}}
@@ -19,7 +19,7 @@
     <text class="mono" x="98" y="60" font-size="20.5" font-weight="600" fill="#191b20">goose-mark</text>
     <line x1="358" y1="30" x2="358" y2="76" stroke="#dcd6c8" stroke-width="1.2"/>
     <text class="sans" x="382" y="60" font-size="18.5" fill="#4a463f">粘贴网址自动 AI 归组，支持拼音检索与 Ctrl+数字秒开。</text>
-    <text class="mono" x="1102" y="59" text-anchor="end" font-size="15.5" fill="#676258">1.6K+ users</text>
+    <text class="mono" x="1102" y="59" text-anchor="end" font-size="15.5" fill="#676258">1.7K+ users</text>
     <circle class="gs-dot" cx="1126" cy="53" r="3.8" fill="#3b69c8"/>
     <g transform="translate(1156 53) scale(0.95)" fill="none" stroke="#676258" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M-5 5 L5 -5 M-2 -5 H5 V2"/></g>
   </g>
