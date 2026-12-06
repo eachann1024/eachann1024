@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
-"""Generate Light + Dark Architectural Ma animated SVG plates for eachann1024/README.md.
+"""Generate Light + Dark Architectural Ma animated SVG plates and README.md.
 
     python3 tools/build.py
+    python3 tools/build.py --check
 """
+import argparse
 import base64
+from collections.abc import Callable
+from dataclasses import dataclass
+import re
+import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "assets"
 ICONS = Path(__file__).resolve().parent / "icons"
+_USED_ICONS: set[str] = set()
 
 THEMES = {
     "light": {
@@ -78,6 +85,7 @@ FONTS = """
 
 
 def icon_b64(name: str) -> str:
+    _USED_ICONS.add(name)
     data = (ICONS / f"{name}.png").read_bytes()
     return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
 
@@ -126,7 +134,6 @@ def slab_stroke_attr(P: dict) -> str:
     return "" if P["slabStroke"] == "none" else f' stroke="{P["slabStroke"]}" stroke-width="1.2"'
 
 
-# ------------------------------------------------------------------ #1 block
 def block(P: dict, tag: str) -> str:
     css = """
   .bk-drag{animation:bk-drag 7s cubic-bezier(.22,1,.36,1) infinite}
@@ -174,7 +181,6 @@ def block(P: dict, tag: str) -> str:
     return frame(1200, 340, f"B{tag}", "Block，本地 Markdown 块笔记", P, css, body)
 
 
-# ------------------------------------------------------------------ #3a pi-mini-mode
 def pi_mini_mode(P: dict, tag: str) -> str:
     css = """
   .pm-n1{animation:pm-fold 7.5s cubic-bezier(.22,1,.36,1) infinite}
@@ -211,7 +217,6 @@ def pi_mini_mode(P: dict, tag: str) -> str:
     return frame(1200, 176, f"PM{tag}", "pi-mini-mode，Pi 紧凑模式扩展", P, css, body)
 
 
-# ------------------------------------------------------------------ #3b pi-final-model
 def pi_final_model(P: dict, tag: str) -> str:
     css = """
   .pf-glide{animation:pf-glide 7.5s cubic-bezier(.22,1,.36,1) infinite}
@@ -245,7 +250,6 @@ def pi_final_model(P: dict, tag: str) -> str:
     return frame(1200, 176, f"PF{tag}", "pi-final-model，Pi 双模型总结扩展", P, css, body)
 
 
-# ------------------------------------------------------------------ #4 goose rows
 def goose_row(uid: str, icon: str, name: str, desc: str, stat: str, delay: float, P: dict, tag: str) -> str:
     css = f"""
   .gs-dot{{transform-origin:1126px 53px;animation:gs-dot 8s ease-in-out {delay:.1f}s infinite}}
@@ -261,44 +265,226 @@ def goose_row(uid: str, icon: str, name: str, desc: str, stat: str, delay: float
     return frame(1200, 106, f"{uid}{tag}", f"{name}，{desc}", P, css, body)
 
 
-def build_targets(P: dict, tag: str) -> dict:
-    return {
-        "block": lambda: block(P, tag),
-        "pi-mini-mode": lambda: pi_mini_mode(P, tag),
-        "pi-final-model": lambda: pi_final_model(P, tag),
-        "goose-2fa": lambda: goose_row(
-            "G1", "goose-2fa", "goose-2fa",
-            "本地 TOTP 验证码，按回车直接粘贴，MCP 绝不返回密钥。",
-            STATS["goose-2fa"], 0.0, P, tag,
-        ),
-        "goose-notes-utools": lambda: goose_row(
-            "G2", "goose-notes-utools", "goose-notes-utools",
-            "uTools 块笔记，直读本地 .md 目录并支持独立速记小窗。",
-            STATS["goose-notes-utools"], 2.0, P, tag,
-        ),
-        "goose-mark": lambda: goose_row(
-            "G3", "goose-mark", "goose-mark",
-            "粘贴网址由 AI 归组，支持模板书签直搜与快捷键打开。",
-            STATS["goose-mark"], 4.0, P, tag,
-        ),
-        "goose-monitor": lambda: goose_row(
-            "G4", "goose-monitor", "goose-monitor",
-            "归并子进程与端口占用，按回车整组退出，同时防 PID 复用。",
-            STATS["goose-monitor"], 6.0, P, tag,
-        ),
-    }
+@dataclass(frozen=True)
+class Card:
+    slug: str
+    alt: str
+    href: str
+    render: Callable[[dict, str], str]
 
 
-def main() -> None:
+CARD_GROUPS: tuple[tuple[Card, ...], ...] = (
+    (
+        Card("block", "Block", "https://github.com/eachann1024/block", block),
+    ),
+    (
+        Card("pi-mini-mode", "pi-mini-mode", "https://github.com/eachann1024/pi-mini-mode", pi_mini_mode),
+        Card("pi-final-model", "pi-final-model", "https://github.com/eachann1024/pi-final-model", pi_final_model),
+    ),
+    (
+        Card(
+            "goose-2fa",
+            "goose-2fa",
+            "https://github.com/eachann1024/goose-2fa",
+            lambda P, tag: goose_row(
+                "G1", "goose-2fa", "goose-2fa",
+                "本地 TOTP 验证码，按回车直接粘贴，MCP 绝不返回密钥。",
+                STATS["goose-2fa"], 0.0, P, tag,
+            ),
+        ),
+        Card(
+            "goose-notes-utools",
+            "goose-notes-utools",
+            "https://github.com/eachann1024/goose-notes-utools",
+            lambda P, tag: goose_row(
+                "G2", "goose-notes-utools", "goose-notes-utools",
+                "uTools 块笔记，直读本地 .md 目录并支持独立速记小窗。",
+                STATS["goose-notes-utools"], 2.0, P, tag,
+            ),
+        ),
+        Card(
+            "goose-mark",
+            "goose-mark",
+            "https://github.com/eachann1024/goose-mark",
+            lambda P, tag: goose_row(
+                "G3", "goose-mark", "goose-mark",
+                "粘贴网址由 AI 归组，支持模板书签直搜与快捷键打开。",
+                STATS["goose-mark"], 4.0, P, tag,
+            ),
+        ),
+        Card(
+            "goose-monitor",
+            "goose-monitor",
+            "https://github.com/eachann1024/goose-monitor",
+            lambda P, tag: goose_row(
+                "G4", "goose-monitor", "goose-monitor",
+                "归并子进程与端口占用，按回车整组退出，同时防 PID 复用。",
+                STATS["goose-monitor"], 6.0, P, tag,
+            ),
+        ),
+    ),
+)
+
+
+def render_readme(groups: tuple[tuple[Card, ...], ...] = CARD_GROUPS) -> str:
+    blocks = []
+    for group in groups:
+        lines = [
+            f'<a href="{card.href}"><picture>'
+            f'<source media="(prefers-color-scheme: dark)" srcset="assets/dark/{card.slug}.svg">'
+            f'<source media="(prefers-color-scheme: light)" srcset="assets/light/{card.slug}.svg">'
+            f'<img alt="{card.alt}" src="assets/light/{card.slug}.svg">'
+            f"</picture></a>"
+            for card in group
+        ]
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks) + "\n"
+
+
+def validate_svg(rel_path: str, content: str) -> list[str]:
+    errors: list[str] = []
+    try:
+        ET.fromstring(content)
+    except ET.ParseError as exc:
+        errors.append(
+            f"Malformed SVG XML in {rel_path}: {exc} — fix the template markup in tools/build.py."
+        )
+        return errors
+
+    ids = re.findall(r'\bid="([^"]+)"', content)
+    seen: set[str] = set()
+    dups: list[str] = []
+    for elem_id in ids:
+        if elem_id in seen and elem_id not in dups:
+            dups.append(elem_id)
+        seen.add(elem_id)
+    if dups:
+        errors.append(
+            f"Duplicate SVG id(s) in {rel_path}: {', '.join(dups)} — assign unique id prefixes in tools/build.py."
+        )
+
+    missing_refs = sorted(set(re.findall(r"url\(#([^)]+)\)", content)) - seen)
+    if missing_refs:
+        errors.append(
+            f"Dangling SVG id reference(s) in {rel_path}: {', '.join(missing_refs)} — define matching ids in tools/build.py."
+        )
+    return errors
+
+
+def render_all() -> tuple[dict[str, str], str, set[str], list[str]]:
+    _USED_ICONS.clear()
+    svgs: dict[str, str] = {}
+    errors: list[str] = []
+    cards = [card for group in CARD_GROUPS for card in group]
+
+    seen_slugs: set[str] = set()
+    for card in cards:
+        if card.slug in seen_slugs:
+            errors.append(f"Duplicate card slug '{card.slug}' in CARD_GROUPS — use unique slugs in tools/build.py.")
+        seen_slugs.add(card.slug)
+
     for theme_name, palette in THEMES.items():
-        out_dir = ASSETS / theme_name
-        out_dir.mkdir(parents=True, exist_ok=True)
         tag = "L" if theme_name == "light" else "D"
-        for name, fn in build_targets(palette, tag).items():
-            out = out_dir / f"{name}.svg"
-            out.write_text(fn(), encoding="utf-8")
-            print(f"{str(out.relative_to(ROOT)):38s} {out.stat().st_size / 1024:5.1f} KB")
+        for card in cards:
+            rel = f"assets/{theme_name}/{card.slug}.svg"
+            content = card.render(palette, tag)
+            svgs[rel] = content
+            errors.extend(validate_svg(rel, content))
+
+    return svgs, render_readme(), set(_USED_ICONS), errors
+
+
+def check_repo(root: Path = ROOT) -> list[str]:
+    svgs, readme, used_icons, errors = render_all()
+
+    for rel, content in svgs.items():
+        path = root / rel
+        if not path.exists():
+            errors.append(f"Missing generated SVG: {rel} — run 'python3 tools/build.py' to generate.")
+        elif path.read_bytes() != content.encode("utf-8"):
+            errors.append(f"Drifted generated SVG: {rel} — run 'python3 tools/build.py' to regenerate.")
+
+    assets_dir = root / "assets"
+    if assets_dir.exists():
+        for path in sorted(assets_dir.rglob("*.svg")):
+            rel = path.relative_to(root).as_posix()
+            if rel not in svgs:
+                errors.append(
+                    f"Orphaned SVG under assets/: {rel} — run 'python3 tools/build.py' to prune stale outputs."
+                )
+
+    referenced_paths = set(re.findall(r'(?:src|srcset)="([^"]+)"', readme))
+    for path in sorted(root.glob("*.svg")):
+        if path.name not in referenced_paths:
+            errors.append(
+                f"Orphaned root SVG not referenced by README.md: {path.name} — delete the unused file or wire it into tools/build.py."
+            )
+
+    readme_path = root / "README.md"
+    if not readme_path.exists():
+        errors.append("Missing README.md — run 'python3 tools/build.py' to generate.")
+    elif readme_path.read_bytes() != readme.encode("utf-8"):
+        errors.append("README.md is out of sync with tools/build.py — run 'python3 tools/build.py' to regenerate.")
+
+    icons_dir = root / "tools" / "icons"
+    if icons_dir.exists():
+        for path in sorted(icons_dir.glob("*.png")):
+            if path.stem not in used_icons:
+                rel = path.relative_to(root).as_posix()
+                errors.append(
+                    f"Unused icon: {rel} — delete the orphaned icon or reference it in tools/build.py."
+                )
+
+    return errors
+
+
+def build(root: Path = ROOT) -> int:
+    svgs, readme, _used_icons, errors = render_all()
+    if errors:
+        for err in errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        return 1
+
+    for rel, content in svgs.items():
+        out = root / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(content, encoding="utf-8")
+        print(f"{rel:38s} {out.stat().st_size / 1024:5.1f} KB")
+
+    assets_dir = root / "assets"
+    if assets_dir.exists():
+        for path in sorted(assets_dir.rglob("*.svg")):
+            rel = path.relative_to(root).as_posix()
+            if rel not in svgs:
+                path.unlink()
+                print(f"removed {rel}")
+
+    readme_path = root / "README.md"
+    readme_path.write_text(readme, encoding="utf-8")
+    print(f"{'README.md':38s} {readme_path.stat().st_size / 1024:5.1f} KB")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build or verify profile SVG plates and README.md.")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify generated SVGs, README.md, XML validity, and icons without modifying files.",
+    )
+    args = parser.parse_args(argv)
+
+    if args.check:
+        errors = check_repo()
+        if errors:
+            for err in errors:
+                print(f"ERROR: {err}", file=sys.stderr)
+            return 1
+        print(f"OK: {len(THEMES) * sum(len(g) for g in CARD_GROUPS)} SVGs and README.md are in sync with tools/build.py.")
+        return 0
+
+    return build()
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
