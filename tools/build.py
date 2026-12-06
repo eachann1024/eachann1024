@@ -7,7 +7,7 @@
 import argparse
 import base64
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -16,56 +16,101 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = Path(__file__).resolve().parent / "icons"
 _USED_ICONS: set[str] = set()
+_HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
-THEMES = {
-    "light": {
-        "plaster": "#f3f1eb",
-        "paper": "#faf9f5",
-        "stone": "#eae6dc",
-        "border": "#dcd6c8",
-        "rule": "#c4bdb0",
-        "bronze": "#5e5446",
-        "ink": "#191b20",
-        "slab": "#191b20",
-        "slabStroke": "none",
-        "slabText": "#f3f1eb",
-        "slabMid": "#6f7582",
-        "slabSoft": "#505561",
-        "body": "#4a463f",
-        "muted": "#676258",
-        "lineStrong": "#8b8477",
-        "lineMid": "#b4ada0",
-        "lineSoft": "#cfc8ba",
-        "veilStroke": "#dcd6c8",
-        "iris": "#3b69c8",
-        "irisBright": "#82a9f7",
-        "irisSoft": "#e3eaf8",
-        "irisInk": "#244899",
-    },
-    "dark": {
-        "plaster": "#141820",
-        "paper": "#1b202b",
-        "stone": "#1f2533",
-        "border": "#2a3242",
-        "rule": "#384256",
-        "bronze": "#91836d",
-        "ink": "#eeece6",
-        "slab": "#0b0e14",
-        "slabStroke": "#333e52",
-        "slabText": "#eeece6",
-        "slabMid": "#7b869c",
-        "slabSoft": "#556075",
-        "body": "#b7b4ac",
-        "muted": "#8a877f",
-        "lineStrong": "#7c8598",
-        "lineMid": "#525d73",
-        "lineSoft": "#394356",
-        "veilStroke": "#343e52",
-        "iris": "#6d99f2",
-        "irisBright": "#98b9fa",
-        "irisSoft": "#1b2944",
-        "irisInk": "#8db4f8",
-    },
+
+@dataclass(frozen=True, slots=True)
+class Palette:
+    plaster: str
+    paper: str
+    stone: str
+    border: str
+    rule: str
+    ink: str
+    slab: str
+    slab_stroke: str
+    slab_text: str
+    slab_mid: str
+    body: str
+    muted: str
+    line_mid: str
+    line_soft: str
+    iris: str
+    iris_bright: str
+    iris_soft: str
+    iris_ink: str
+
+    def __post_init__(self) -> None:
+        for f in fields(self):
+            val = getattr(self, f.name)
+            if f.name == "slab_stroke" and val == "none":
+                continue
+            if not _HEX_COLOR_RE.fullmatch(val):
+                allowed = "#rgb/#rrggbb hex or 'none'" if f.name == "slab_stroke" else "#rgb/#rrggbb hex"
+                raise ValueError(
+                    f"Invalid color for Palette.{f.name}: {val!r} — use {allowed} in tools/build.py."
+                )
+
+
+_PALETTE_FIELDS = frozenset(f.name for f in fields(Palette))
+
+
+class _TrackedPalette(Palette):
+    __slots__ = ("_accessed",)
+
+    def __init__(self, palette: Palette, accessed: set[str]) -> None:
+        object.__setattr__(self, "_accessed", accessed)
+        for name in _PALETTE_FIELDS:
+            object.__setattr__(self, name, getattr(palette, name))
+
+    def __getattribute__(self, name: str) -> object:
+        val = object.__getattribute__(self, name)
+        if name in _PALETTE_FIELDS:
+            object.__getattribute__(self, "_accessed").add(name)
+        return val
+
+
+THEMES: dict[str, Palette] = {
+    "light": Palette(
+        plaster="#f3f1eb",
+        paper="#faf9f5",
+        stone="#eae6dc",
+        border="#dcd6c8",
+        rule="#c4bdb0",
+        ink="#191b20",
+        slab="#191b20",
+        slab_stroke="none",
+        slab_text="#f3f1eb",
+        slab_mid="#6f7582",
+        body="#4a463f",
+        muted="#676258",
+        line_mid="#b4ada0",
+        line_soft="#cfc8ba",
+        iris="#3b69c8",
+        iris_bright="#82a9f7",
+        iris_soft="#e3eaf8",
+        iris_ink="#244899",
+    ),
+    "dark": Palette(
+        plaster="#141820",
+        paper="#1b202b",
+        stone="#1f2533",
+        border="#2a3242",
+        rule="#384256",
+        ink="#eeece6",
+        slab="#0b0e14",
+        slab_stroke="#333e52",
+        slab_text="#eeece6",
+        slab_mid="#7b869c",
+        body="#b7b4ac",
+        muted="#8a877f",
+        line_mid="#525d73",
+        line_soft="#394356",
+        iris="#6d99f2",
+        iris_bright="#98b9fa",
+        iris_soft="#1b2944",
+        iris_ink="#8db4f8",
+    ),
 }
 
 STATS = {
@@ -112,7 +157,7 @@ def embedded_icon(name: str, x: float, y: float, size: float, rx: float, uid: st
     )
 
 
-def frame(w: int, h: int, uid: str, label: str, P: dict, css: str, body: str) -> str:
+def frame(w: int, h: int, uid: str, label: str, P: Palette, css: str, body: str) -> str:
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{label}" preserveAspectRatio="xMidYMid meet">
   <defs>
     <clipPath id="fr{uid}"><rect x="0" y="0" width="{w}" height="{h}" rx="18"/></clipPath>
@@ -122,19 +167,19 @@ def frame(w: int, h: int, uid: str, label: str, P: dict, css: str, body: str) ->
   @media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
   </style>
   <g clip-path="url(#fr{uid})">
-    <rect width="{w}" height="{h}" fill="{P['plaster']}"/>
+    <rect width="{w}" height="{h}" fill="{P.plaster}"/>
 {body}
   </g>
-  <rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="17.25" fill="none" stroke="{P['border']}" stroke-width="1.5"/>
+  <rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="17.25" fill="none" stroke="{P.border}" stroke-width="1.5"/>
 </svg>
 """
 
 
-def slab_stroke_attr(P: dict) -> str:
-    return "" if P["slabStroke"] == "none" else f' stroke="{P["slabStroke"]}" stroke-width="1.2"'
+def slab_stroke_attr(P: Palette) -> str:
+    return "" if P.slab_stroke == "none" else f' stroke="{P.slab_stroke}" stroke-width="1.2"'
 
 
-def block(P: dict, tag: str) -> str:
+def block(P: Palette, tag: str) -> str:
     css = """
   .bk-drag{animation:bk-drag 7s cubic-bezier(.22,1,.36,1) infinite}
   .bk-rule{transform-origin:92px 218px;animation:bk-rule 7s cubic-bezier(.22,1,.36,1) infinite}
@@ -145,43 +190,43 @@ def block(P: dict, tag: str) -> str:
 """
     ss = slab_stroke_attr(P)
     body = f"""    <!-- Left Animated Architectural Editor Plate -->
-    <rect x="40" y="34" width="600" height="272" rx="10" fill="{P['paper']}" stroke="{P['border']}" stroke-width="1.5"/>
-    <rect x="86" y="72" width="154" height="14" rx="3" fill="{P['ink']}"/>
-    <rect x="86" y="102" width="388" height="7" rx="3.5" fill="{P['lineMid']}"/>
-    <rect x="86" y="120" width="310" height="7" rx="3.5" fill="{P['lineSoft']}"/>
+    <rect x="40" y="34" width="600" height="272" rx="10" fill="{P.paper}" stroke="{P.border}" stroke-width="1.5"/>
+    <rect x="86" y="72" width="154" height="14" rx="3" fill="{P.ink}"/>
+    <rect x="86" y="102" width="388" height="7" rx="3.5" fill="{P.line_mid}"/>
+    <rect x="86" y="120" width="310" height="7" rx="3.5" fill="{P.line_soft}"/>
 
     <g class="bk-drag">
-      <rect x="74" y="140" width="468" height="58" rx="8" fill="{P['slab']}"{ss}/>
-      <g fill="{P['iris']}">
+      <rect x="74" y="140" width="468" height="58" rx="8" fill="{P.slab}"{ss}/>
+      <g fill="{P.iris}">
         <circle cx="94" cy="161" r="2.3"/><circle cx="102" cy="161" r="2.3"/>
         <circle cx="94" cy="169" r="2.3"/><circle cx="102" cy="169" r="2.3"/>
         <circle cx="94" cy="177" r="2.3"/><circle cx="102" cy="177" r="2.3"/>
       </g>
-      <rect x="122" y="158" width="218" height="7.5" rx="3.8" fill="{P['slabText']}" opacity=".94"/>
-      <rect class="bk-caret" x="348" y="153" width="2.5" height="17" rx="1" fill="{P['irisBright']}"/>
-      <rect x="122" y="175" width="144" height="5.5" rx="2.8" fill="{P['slabMid']}"/>
+      <rect x="122" y="158" width="218" height="7.5" rx="3.8" fill="{P.slab_text}" opacity=".94"/>
+      <rect class="bk-caret" x="348" y="153" width="2.5" height="17" rx="1" fill="{P.iris_bright}"/>
+      <rect x="122" y="175" width="144" height="5.5" rx="2.8" fill="{P.slab_mid}"/>
     </g>
 
-    <rect class="bk-rule" x="92" y="218" width="460" height="3" rx="1.5" fill="{P['iris']}"/>
-    <rect x="86" y="256" width="292" height="7" rx="3.5" fill="{P['lineSoft']}"/>
+    <rect class="bk-rule" x="92" y="218" width="460" height="3" rx="1.5" fill="{P.iris}"/>
+    <rect x="86" y="256" width="292" height="7" rx="3.5" fill="{P.line_soft}"/>
 
-    <line x1="672" y1="42" x2="672" y2="298" stroke="{P['border']}" stroke-width="1.2"/>
+    <line x1="672" y1="42" x2="672" y2="298" stroke="{P.border}" stroke-width="1.2"/>
 
-    {embedded_icon("block", 708, 48, 52, 12, f"Blk{tag}", P['border'])}
-    <text class="serif" x="778" y="88" font-size="44" font-weight="700" letter-spacing="-0.8" fill="{P['ink']}">Block</text>
-    {arrow_ne(1148, 72, P['muted'], 1.15)}
+    {embedded_icon("block", 708, 48, 52, 12, f"Blk{tag}", P.border)}
+    <text class="serif" x="778" y="88" font-size="44" font-weight="700" letter-spacing="-0.8" fill="{P.ink}">Block</text>
+    {arrow_ne(1148, 72, P.muted, 1.15)}
 
-    <text class="sans" x="708" y="148" font-size="22" font-weight="600" fill="{P['ink']}">本地 Markdown 块笔记，打开文件夹就能写</text>
-    <text class="sans" x="708" y="186" font-size="18" fill="{P['body']}">免登录直读本地 .md，支持十万字长文与思维导图。</text>
-    <text class="sans" x="708" y="218" font-size="18" fill="{P['body']}">自带插件商店与 AI 对比改稿，支持全局速记和出图。</text>
+    <text class="sans" x="708" y="148" font-size="22" font-weight="600" fill="{P.ink}">本地 Markdown 块笔记，打开文件夹就能写</text>
+    <text class="sans" x="708" y="186" font-size="18" fill="{P.body}">免登录直读本地 .md，支持十万字长文与思维导图。</text>
+    <text class="sans" x="708" y="218" font-size="18" fill="{P.body}">自带插件商店与 AI 对比改稿，支持全局速记和出图。</text>
 
-    <line x1="708" y1="252" x2="1156" y2="252" stroke="{P['border']}" stroke-width="1.2"/>
-    <text class="mono" x="708" y="286" font-size="16" font-weight="500" fill="{P['irisInk']}">block.cooool.top</text>
-    <text class="mono" x="1156" y="286" text-anchor="end" font-size="15.5" fill="{P['muted']}">macOS · Windows · Linux</text>"""
+    <line x1="708" y1="252" x2="1156" y2="252" stroke="{P.border}" stroke-width="1.2"/>
+    <text class="mono" x="708" y="286" font-size="16" font-weight="500" fill="{P.iris_ink}">block.cooool.top</text>
+    <text class="mono" x="1156" y="286" text-anchor="end" font-size="15.5" fill="{P.muted}">macOS · Windows · Linux</text>"""
     return frame(1200, 340, f"B{tag}", "Block，本地 Markdown 块笔记", P, css, body)
 
 
-def pi_mini_mode(P: dict, tag: str) -> str:
+def pi_mini_mode(P: Palette, tag: str) -> str:
     css = """
   .pm-n1{animation:pm-fold 7.5s cubic-bezier(.22,1,.36,1) infinite}
   .pm-n2{animation:pm-fold 7.5s cubic-bezier(.22,1,.36,1) .14s infinite}
@@ -192,32 +237,32 @@ def pi_mini_mode(P: dict, tag: str) -> str:
 """
     ss = slab_stroke_attr(P)
     stat = STATS["pi-mini-mode"]
-    body = f"""    <text class="serif" x="46" y="56" font-size="31" font-weight="700" letter-spacing="-0.4" fill="{P['ink']}">pi-mini-mode</text>
-    <rect x="516" y="31" width="166" height="30" rx="15" fill="{P['irisSoft']}"/>
-    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P['irisInk']}">{stat}</text>
+    body = f"""    <text class="serif" x="46" y="56" font-size="31" font-weight="700" letter-spacing="-0.4" fill="{P.ink}">pi-mini-mode</text>
+    <rect x="516" y="31" width="166" height="30" rx="15" fill="{P.iris_soft}"/>
+    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P.iris_ink}">{stat}</text>
 
-    <text class="sans" x="46" y="96" font-size="18" fill="{P['body']}">把思考和工具调用折成过程树，支持看子代理、预览图片与换主题。</text>
+    <text class="sans" x="46" y="96" font-size="18" fill="{P.body}">把思考和工具调用折成过程树，支持看子代理、预览图片与换主题。</text>
 
-    <rect x="46" y="116" width="366" height="34" rx="8" fill="{P['stone']}"/>
-    <text class="mono" x="62" y="138" font-size="14.5" fill="{P['ink']}">pi install npm:@each1024/pi-mini-mode</text>
+    <rect x="46" y="116" width="366" height="34" rx="8" fill="{P.stone}"/>
+    <text class="mono" x="62" y="138" font-size="14.5" fill="{P.ink}">pi install npm:@each1024/pi-mini-mode</text>
 
-    <line x1="712" y1="28" x2="712" y2="148" stroke="{P['border']}" stroke-width="1.2"/>
-    {arrow_ne(1152, 38, P['muted'], 1.0)}
+    <line x1="712" y1="28" x2="712" y2="148" stroke="{P.border}" stroke-width="1.2"/>
+    {arrow_ne(1152, 38, P.muted, 1.0)}
 
-    <rect class="pm-n1" x="756" y="50" width="320" height="6" rx="3" fill="{P['lineMid']}"/>
-    <rect class="pm-n2" x="756" y="66" width="256" height="6" rx="3" fill="{P['lineMid']}" opacity=".8"/>
-    <rect class="pm-n3" x="756" y="82" width="290" height="6" rx="3" fill="{P['lineSoft']}"/>
+    <rect class="pm-n1" x="756" y="50" width="320" height="6" rx="3" fill="{P.line_mid}"/>
+    <rect class="pm-n2" x="756" y="66" width="256" height="6" rx="3" fill="{P.line_mid}" opacity=".8"/>
+    <rect class="pm-n3" x="756" y="82" width="290" height="6" rx="3" fill="{P.line_soft}"/>
 
     <g class="pm-bar">
-      <rect x="756" y="106" width="368" height="28" rx="6" fill="{P['slab']}"{ss}/>
-      <circle cx="776" cy="120" r="4.5" fill="{P['iris']}"/>
-      <rect x="792" y="117" width="114" height="6" rx="3" fill="{P['slabText']}" opacity=".92"/>
-      <rect x="1044" y="117" width="62" height="6" rx="3" fill="{P['irisBright']}"/>
+      <rect x="756" y="106" width="368" height="28" rx="6" fill="{P.slab}"{ss}/>
+      <circle cx="776" cy="120" r="4.5" fill="{P.iris}"/>
+      <rect x="792" y="117" width="114" height="6" rx="3" fill="{P.slab_text}" opacity=".92"/>
+      <rect x="1044" y="117" width="62" height="6" rx="3" fill="{P.iris_bright}"/>
     </g>"""
     return frame(1200, 176, f"PM{tag}", "pi-mini-mode，Pi 紧凑模式扩展", P, css, body)
 
 
-def pi_final_model(P: dict, tag: str) -> str:
+def pi_final_model(P: Palette, tag: str) -> str:
     css = """
   .pf-glide{animation:pf-glide 7.5s cubic-bezier(.22,1,.36,1) infinite}
   .pf-spark{transform-origin:1138px 96px;animation:pf-spark 7.5s cubic-bezier(.22,1,.36,1) infinite}
@@ -226,42 +271,42 @@ def pi_final_model(P: dict, tag: str) -> str:
 """
     ss = slab_stroke_attr(P)
     stat = STATS["pi-final-model"]
-    body = f"""    <text class="serif" x="46" y="56" font-size="31" font-weight="700" letter-spacing="-0.4" fill="{P['ink']}">pi-final-model</text>
-    <rect x="516" y="31" width="166" height="30" rx="15" fill="{P['irisSoft']}"/>
-    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P['irisInk']}">{stat}</text>
+    body = f"""    <text class="serif" x="46" y="56" font-size="31" font-weight="700" letter-spacing="-0.4" fill="{P.ink}">pi-final-model</text>
+    <rect x="516" y="31" width="166" height="30" rx="15" fill="{P.iris_soft}"/>
+    <text class="mono" x="599" y="51" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P.iris_ink}">{stat}</text>
 
-    <text class="sans" x="46" y="96" font-size="18" fill="{P['body']}">工作模型跑完工具后，交给你指定的模型写出最终答复。</text>
+    <text class="sans" x="46" y="96" font-size="18" fill="{P.body}">工作模型跑完工具后，交给你指定的模型写出最终答复。</text>
 
-    <rect x="46" y="116" width="382" height="34" rx="8" fill="{P['stone']}"/>
-    <text class="mono" x="62" y="138" font-size="14.5" fill="{P['ink']}">pi install npm:@each1024/pi-final-model</text>
+    <rect x="46" y="116" width="382" height="34" rx="8" fill="{P.stone}"/>
+    <text class="mono" x="62" y="138" font-size="14.5" fill="{P.ink}">pi install npm:@each1024/pi-final-model</text>
 
-    <line x1="712" y1="28" x2="712" y2="148" stroke="{P['border']}" stroke-width="1.2"/>
-    {arrow_ne(1152, 38, P['muted'], 1.0)}
+    <line x1="712" y1="28" x2="712" y2="148" stroke="{P.border}" stroke-width="1.2"/>
+    {arrow_ne(1152, 38, P.muted, 1.0)}
 
-    <rect x="756" y="76" width="92" height="40" rx="7" fill="{P['paper']}" stroke="{P['border']}" stroke-width="1.5"/>
-    <text class="mono" x="802" y="101" text-anchor="middle" font-size="13.5" fill="{P['muted']}">WORK</text>
+    <rect x="756" y="76" width="92" height="40" rx="7" fill="{P.paper}" stroke="{P.border}" stroke-width="1.5"/>
+    <text class="mono" x="802" y="101" text-anchor="middle" font-size="13.5" fill="{P.muted}">WORK</text>
 
-    <line x1="856" y1="96" x2="1004" y2="96" stroke="{P['rule']}" stroke-width="1.8"/>
-    <circle class="pf-glide" cx="858" cy="96" r="6.5" fill="{P['iris']}"/>
+    <line x1="856" y1="96" x2="1004" y2="96" stroke="{P.rule}" stroke-width="1.8"/>
+    <circle class="pf-glide" cx="858" cy="96" r="6.5" fill="{P.iris}"/>
 
-    <rect x="1012" y="76" width="102" height="40" rx="7" fill="{P['slab']}"{ss}/>
-    <text class="mono" x="1063" y="101" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P['slabText']}">FINAL</text>
-    <path class="pf-spark" d="M1138 88.6l2.4 5 5 2.4-5 2.4-2.4 5-2.4-5-5-2.4 5-2.4Z" fill="{P['iris']}"/>"""
+    <rect x="1012" y="76" width="102" height="40" rx="7" fill="{P.slab}"{ss}/>
+    <text class="mono" x="1063" y="101" text-anchor="middle" font-size="13.5" font-weight="500" fill="{P.slab_text}">FINAL</text>
+    <path class="pf-spark" d="M1138 88.6l2.4 5 5 2.4-5 2.4-2.4 5-2.4-5-5-2.4 5-2.4Z" fill="{P.iris}"/>"""
     return frame(1200, 176, f"PF{tag}", "pi-final-model，Pi 双模型总结扩展", P, css, body)
 
 
-def goose_row(uid: str, icon: str, name: str, desc: str, stat: str, delay: float, P: dict, tag: str) -> str:
+def goose_row(uid: str, icon: str, name: str, desc: str, stat: str, delay: float, P: Palette, tag: str) -> str:
     css = f"""
   .gs-dot{{transform-origin:1126px 53px;animation:gs-dot 8s ease-in-out {delay:.1f}s infinite}}
   @keyframes gs-dot{{0%,100%{{opacity:.28;transform:scale(.85)}}20%,35%{{opacity:1;transform:scale(1.18)}}55%{{opacity:.28;transform:scale(.85)}}}}
 """
-    body = f"""    {embedded_icon(icon, 36, 31, 44, 10, f"{uid}{tag}", P['border'])}
-    <text class="mono" x="98" y="60" font-size="20.5" font-weight="600" fill="{P['ink']}">{name}</text>
-    <line x1="358" y1="30" x2="358" y2="76" stroke="{P['border']}" stroke-width="1.2"/>
-    <text class="sans" x="382" y="60" font-size="18.5" fill="{P['body']}">{desc}</text>
-    <text class="mono" x="1102" y="59" text-anchor="end" font-size="15.5" fill="{P['muted']}">{stat}</text>
-    <circle class="gs-dot" cx="1126" cy="53" r="3.8" fill="{P['iris']}"/>
-    {arrow_ne(1156, 53, P['muted'], 0.95)}"""
+    body = f"""    {embedded_icon(icon, 36, 31, 44, 10, f"{uid}{tag}", P.border)}
+    <text class="mono" x="98" y="60" font-size="20.5" font-weight="600" fill="{P.ink}">{name}</text>
+    <line x1="358" y1="30" x2="358" y2="76" stroke="{P.border}" stroke-width="1.2"/>
+    <text class="sans" x="382" y="60" font-size="18.5" fill="{P.body}">{desc}</text>
+    <text class="mono" x="1102" y="59" text-anchor="end" font-size="15.5" fill="{P.muted}">{stat}</text>
+    <circle class="gs-dot" cx="1126" cy="53" r="3.8" fill="{P.iris}"/>
+    {arrow_ne(1156, 53, P.muted, 0.95)}"""
     return frame(1200, 106, f"{uid}{tag}", f"{name}，{desc}", P, css, body)
 
 
@@ -270,7 +315,7 @@ class Card:
     slug: str
     alt: str
     href: str
-    render: Callable[[dict, str], str]
+    render: Callable[[Palette, str], str]
 
 
 CARD_GROUPS: tuple[tuple[Card, ...], ...] = (
@@ -383,13 +428,27 @@ def render_all() -> tuple[dict[str, str], str, set[str], list[str]]:
             errors.append(f"Duplicate card slug '{card.slug}' in CARD_GROUPS — use unique slugs in tools/build.py.")
         seen_slugs.add(card.slug)
 
+    accessed_tokens: set[str] = set()
     for theme_name, palette in THEMES.items():
         tag = "L" if theme_name == "light" else "D"
+        tracked = _TrackedPalette(palette, accessed_tokens)
         for card in cards:
             rel = f"assets/{theme_name}/{card.slug}.svg"
-            content = card.render(palette, tag)
+            content = card.render(tracked, tag)
             svgs[rel] = content
             errors.extend(validate_svg(rel, content))
+
+    unused_tokens = sorted({f.name for f in fields(Palette)} - accessed_tokens)
+    if unused_tokens:
+        errors.append(
+            f"Unused Palette token(s): {', '.join(unused_tokens)} — remove them from Palette and THEMES in tools/build.py."
+        )
+
+    unused_stats = sorted(set(STATS) - seen_slugs)
+    if unused_stats:
+        errors.append(
+            f"Unused STATS entry/entries: {', '.join(unused_stats)} — remove them from STATS or add matching cards in tools/build.py."
+        )
 
     return svgs, render_readme(), set(_USED_ICONS), errors
 
